@@ -72,23 +72,18 @@ export default function Library({ navigate }: { navigate: (p: string) => void })
   const filtered = openings.filter((o) => (side === 'all' || o.side === side) && (vs === 'all' || o.vs === vs));
   const white = filtered.filter((o) => o.side === 'white');
   const black = filtered.filter((o) => o.side === 'black');
-
-  const saved = useProgress();
-  const totalDone = openings.filter((o) => saved.openings[o.id]?.lessonDone).length;
-  const totalResp = openings.reduce((n, o) => n + (saved.openings[o.id]?.responsesDone.length ?? 0), 0);
   const totalVar = openings.reduce((n, o) => n + o.variations.length, 0);
+  const totalQuiz = openings.reduce((n, o) => n + o.quiz.length, 0);
 
   return (
     <div className="page library">
       <section className="hero">
         <div className="hero-copy">
-          <span className="eyebrow">Interactive chess opening tutor</span>
-          <h1>
-            Understand openings. <span className="accent">Remember the ideas.</span>
-          </h1>
+          <span className="eyebrow">A short course in chess openings</span>
+          <h1>Chess openings, move by move.</h1>
           <p>
-            Learn why each move is played, practice the moves yourself, and train what to do when your opponent leaves the
-            main line. No ratings, no streaks — just openings.
+            Four openings that cover most of what you will meet as White and as Black. Step through the main lines, play
+            the moves yourself, and learn what to do when your opponent leaves the book.
           </p>
           <div className="hero-actions">
             <button className="btn btn-primary btn-lg" onClick={() => navigate('/opening/italian/learn')}>
@@ -98,26 +93,10 @@ export default function Library({ navigate }: { navigate: (p: string) => void })
               Open the Explorer
             </button>
           </div>
-          <div className="hero-stats">
-            <div>
-              <strong>{openings.length}</strong>
-              <span>openings</span>
-            </div>
-            <div>
-              <strong>{totalVar}</strong>
-              <span>branch variations</span>
-            </div>
-            <div>
-              <strong>{openings.reduce((n, o) => n + o.quiz.length, 0)}</strong>
-              <span>quiz questions</span>
-            </div>
-            <div>
-              <strong>
-                {totalDone + totalResp}
-              </strong>
-              <span>things learned</span>
-            </div>
-          </div>
+          <p className="hero-note">
+            {openings.length} openings, {totalVar} branches and {totalQuiz} board quizzes. Your progress is saved in this
+            browser.
+          </p>
         </div>
         <div className="hero-board">
           <ChessBoard
@@ -189,27 +168,26 @@ export default function Library({ navigate }: { navigate: (p: string) => void })
         </div>
       )}
 
-      <section className="how-grid">
-        <div className="how-card">
-          <span className="how-num">1</span>
-          <h3>Learn the ideas</h3>
-          <p>Step through every move of the main line. Each move comes with the reason behind it and the plan it serves.</p>
-        </div>
-        <div className="how-card">
-          <span className="how-num">2</span>
-          <h3>Practice on the board</h3>
-          <p>Play the moves yourself against the line. Make a mistake and you get the explanation, the correct move and a retry. Hints get smaller as you improve.</p>
-        </div>
-        <div className="how-card">
-          <span className="how-num">3</span>
-          <h3>Meet the deviations</h3>
-          <p>Train what to do when your opponent plays a common move, an unusual move, an early attack or a mistake.</p>
-        </div>
-        <div className="how-card">
-          <span className="how-num">4</span>
-          <h3>Explore and quiz</h3>
-          <p>Use the Explorer to try any move from any position. Then solve board quizzes: you play the answer on the board and get the reason behind it.</p>
-        </div>
+      <section className="how">
+        <h2>How to use the site</h2>
+        <ol>
+          <li>
+            <strong>Learn.</strong> Step through the main line. Each move comes with the reason behind it and the plan it
+            serves.
+          </li>
+          <li>
+            <strong>Practise.</strong> Play the moves yourself on the board. If you go wrong, you get the explanation and a
+            retry. Hints get smaller as you improve.
+          </li>
+          <li>
+            <strong>Meet the deviations.</strong> Train what to do when your opponent plays a common move, an unusual move,
+            an early attack or a mistake.
+          </li>
+          <li>
+            <strong>Explore and quiz.</strong> Try any move in the Explorer, then answer the board quizzes by playing the
+            move.
+          </li>
+        </ol>
       </section>
     </div>
   );

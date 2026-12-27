@@ -48,11 +48,7 @@ export default function App() {
               Explorer
             </a>
           </nav>
-          <div className="topbar-right">
-            <span className="pill subtle" title="Your progress is stored in this browser only">
-              Saved locally
-            </span>
-          </div>
+          <div className="topbar-right" />
         </div>
       </header>
 
@@ -68,8 +64,8 @@ export default function App() {
 
       <footer className="footer">
         <div className="footer-inner">
-          <span>OpeningLab · Learn the why, not only the moves.</span>
-          <span className="muted">Use arrows ← → on the lesson board or the buttons to step through moves.</span>
+          <span>OpeningLab. Chess openings with the reasons behind each move.</span>
+          <span>Progress is saved in this browser only.</span>
         </div>
       </footer>
     </div>

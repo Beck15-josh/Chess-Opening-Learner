@@ -1,6 +1,6 @@
 # OpeningLab — Chess Opening Learner
 
-A dark-theme, interactive website for learning chess openings. It teaches **why** each move is played, not only which moves to play.
+A paper-style, interactive website for learning chess openings. It teaches **why** each move is played, not only which moves to play.
 
 - **Preview version:** https://opening-lab-lyl3tr-preview.freebuff.site
 - **Published version:** https://opening-lab-lyl3tr.freebuff.site
@@ -9,7 +9,7 @@ A dark-theme, interactive website for learning chess openings. It teaches **why*
 
 ## Main
 
-**Latest version: v2.0 (27 December 2026) — chess accuracy audit, board quizzes and design pass**
+**Latest version: v2.1 (27 December 2026) — calmer, less generic look**
 
 A complete, working chess opening tutor with four openings: **Italian Game** (White, vs 1...e5), **London System** (White, against any reply), **Open Game** (Black, vs 1.e4; the lesson's main line is the Ruy Lopez, Closed) and **Queen's Gambit Declined** (Black, vs 1.d4). Openings are grouped by "Playing as White" and "Playing as Black", can be filtered by the opponent's first move, and more openings can be added later from one data list.
 
@@ -23,12 +23,25 @@ What is included in the latest version:
 - **Opening explorer**: set up any position with FEN, play moves for both sides, go back and forward, see notation, compare two book moves side by side, and read explanations pulled from the library.
 - **Opening reference**: main move order, typical piece placement, key ideas, important variations, what to do when the opponent deviates, common mistakes and example positions that open in the Explorer.
 - **Chess accuracy audit (v2.0)**: every main line, variation, explanation, quiz position and example was reviewed and corrected. Legal is not the same as good: wrong claims were rewritten (for example the Open Game / Ruy Lopez distinction, the London System as a flexible setup, the `...Nd4` trap in the Italian, and QGD notes about bishops, pawns and the c7 square).
-- **Design pass (v2.0)**: flatter dark theme, restrained colours, solid buttons, fewer rounded cards, no emoji in the interface, board-centred quiz layout, and fixes for mobile overflow on the Reference tab.
+- **Design (v2.1)**: warm paper background, serif headings, plain text links and underlines, flat panels with thin borders, classic green board. Modelled on the plain, readable style of long-running chess sites and chess books: no marketing hero numbers, no rounded badge pills, no decorative cards. Quiz, lesson and practice content are unchanged.
 - **Rules and saving**: chess.js enforces all legal moves (castling, en passant, promotion). Progress is saved in the browser with localStorage. Mobile and desktop layouts are supported.
 
 ---
 
 ## Version history
+
+### v2.1 — 27 December 2026
+
+A look that feels made by a person, not generated. All features and chess content are the same as v2.0.
+
+- **New palette**: warm paper background (`#f4f1e8`), off-white panels, dark ink text, one green accent, classic green board (`#ebecd0` / `#739552`).
+- **Typography**: serif headings (Georgia stack) and system body text. Move notation stays monospace. Removed the uppercase tracked labels and marketing eyebrows.
+- **Simpler chrome**: plain text navigation with an underline on the active page, square corners, thin borders, no board glow, no page fade-in, no pill-shaped badges or chips. Progress on library cards is now plain small text.
+- **Library rewrite**: the hero has a plain heading, the real opening counts in one sentence, and a short "How to use the site" numbered list instead of four feature cards. Footer copy is plain and says where progress is stored.
+- **Favicon**: cream square with a dark knight, matching the theme colour.
+- Browser-tested on the deployed preview at 1280 px and 390 px: Library, Learn, Quiz and Reference; no horizontal overflow on any tab at 390 px.
+- Preview: https://opening-lab-lyl3tr-preview.freebuff.site
+- Published: https://opening-lab-lyl3tr.freebuff.site
 
 ### v2.0 — 27 December 2026
 
