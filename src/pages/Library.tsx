@@ -78,24 +78,12 @@ export default function Library({ navigate }: { navigate: (p: string) => void })
   return (
     <div className="page library">
       <section className="hero">
-        <div className="hero-copy">
+        <div className="hero-head">
           <span className="eyebrow">A short course in chess openings</span>
           <h1>Chess openings, move by move.</h1>
           <p>
             Four openings that cover most of what you will meet as White and as Black. Step through the main lines, play
             the moves yourself, and learn what to do when your opponent leaves the book.
-          </p>
-          <div className="hero-actions">
-            <button className="btn btn-primary btn-lg" onClick={() => navigate('/opening/italian/learn')}>
-              Start with the Italian Game
-            </button>
-            <button className="btn btn-ghost btn-lg" onClick={() => navigate('/explorer')}>
-              Open the Explorer
-            </button>
-          </div>
-          <p className="hero-note">
-            {openings.length} openings, {totalVar} branches and {totalQuiz} board quizzes. Your progress is saved in this
-            browser.
           </p>
         </div>
         <div className="hero-board">
@@ -106,6 +94,26 @@ export default function Library({ navigate }: { navigate: (p: string) => void })
             showCoords={false}
           />
         </div>
+        <div className="hero-actions">
+          <button className="btn btn-primary btn-lg" onClick={() => navigate('/opening/italian/learn')}>
+            Start with the Italian Game
+          </button>
+          <button className="btn btn-ghost btn-lg" onClick={() => navigate('/explorer')}>
+            Open the Explorer
+          </button>
+        </div>
+        <div className="hero-stats">
+          <span>
+            <strong>{openings.length}</strong> openings
+          </span>
+          <span>
+            <strong>{totalVar}</strong> branches
+          </span>
+          <span>
+            <strong>{totalQuiz}</strong> board quizzes
+          </span>
+        </div>
+        <p className="hero-note">Your progress is saved in this browser.</p>
       </section>
 
       <section className="filters">

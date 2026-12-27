@@ -9,7 +9,7 @@ import Reference from './Reference';
 const TABS = [
   { id: 'learn', label: 'Learn' },
   { id: 'practice', label: 'Practice' },
-  { id: 'responses', label: 'Opponent Responses' },
+  { id: 'responses', label: 'Opponent Responses', short: 'Responses' },
   { id: 'quiz', label: 'Quiz' },
   { id: 'reference', label: 'Reference' },
 ];
@@ -53,7 +53,14 @@ export default function OpeningPage({
               className={`tab ${active === t.id ? 'active' : ''}`}
               onClick={() => navigate(`/opening/${opening.id}/${t.id}`)}
             >
-              {t.label}
+              {t.short ? (
+                <>
+                  <span className="tab-long">{t.label}</span>
+                  <span className="tab-short">{t.short}</span>
+                </>
+              ) : (
+                t.label
+              )}
             </button>
           ))}
         </div>

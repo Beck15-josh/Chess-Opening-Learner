@@ -12,24 +12,24 @@ export const qgd: Opening = {
   summary:
     'After 1.d4 d5 2.c4, Black declines the pawn with 2...e6. The pawn on d5 is supported by the e-pawn, the f8 bishop gets a good square on e7, and Black castles quickly. The Queen’s Gambit Declined is one of the most reliable defenses: Black gives White a little space in return for a rock-solid position, healthy pawns and clear plans with ...c5 or ...e5. Two pieces need care: the f8 bishop goes to e7, and the c8 bishop is freed with ...b6 and ...Bb7 (or ...Bd7, or ...Bf5 before ...e6).',
   mainLine: [
-    { san: 'd4', why: 'White takes the centre and opens the c1 bishop.', purpose: 'Control e5 and c5 and prepare c4.' },
+    { san: 'd4', why: 'White takes the centre and opens the c1 bishop.', purpose: 'Control the centre and prepare c4.' },
     { san: 'd5', why: 'Black takes the centre too: the classical reply to 1.d4.', purpose: 'Stop White from playing e4 with ease and claim a share of the middle.' },
     { san: 'c4', why: 'White offers the c-pawn to pull the d5 pawn away from the centre.', purpose: 'Challenge d5 and gain space on the queenside.' },
     {
       san: 'e6',
-      why: 'Black declines the pawn and supports d5 with a pawn. The move also opens the diagonal f8–e7–d6 for the dark-squared bishop.',
+      why: 'Black declines the pawn and supports d5 with a pawn. The move also opens a diagonal for the dark-squared bishop.',
       purpose: 'Keep a strong pawn on d5 and prepare ...Nf6 and ...Be7.',
     },
     { san: 'Nc3', why: 'White develops and attacks d5 again with a piece.', purpose: 'Increase the pressure on d5 and prepare e4.' },
     { san: 'Nf6', why: 'Black develops and defends d5 with a second piece.', purpose: 'Put pressure on e4 and get ready to castle.' },
     {
       san: 'Bg5',
-      why: 'White pins the f6 knight to the queen on d8 along g5–f6–e7–d8. At this moment e7 is empty, so the pin is real.',
+      why: 'White pins the f6 knight to the queen along the diagonal. At this moment the diagonal is empty, so the pin is real.',
       purpose: 'Put pressure on d5 and make it harder for Black to free the game.',
     },
     {
       san: 'Be7',
-      why: 'Black breaks the pin with the bishop. The bishop on e7 now stands between the knight on f6 and the queen on d8, and it defends the knight.',
+      why: 'Black breaks the pin with the bishop. The bishop now stands between the knight and the queen, and it defends the knight.',
       purpose: 'Develop and get the king to safety next.',
     },
     { san: 'e3', why: 'White supports d4 with a pawn and opens the f1 bishop.', purpose: 'Build a solid centre and prepare Nf3, Bd3 and O-O.' },
@@ -37,24 +37,24 @@ export const qgd: Opening = {
     { san: 'Nf3', why: 'White develops the knight and defends d4.', purpose: 'Complete development and prepare the central plans.' },
     {
       san: 'h6',
-      why: 'Black gains space and asks the bishop on g5 a question: trade on f6 or retreat to h4. The pawn on h6 also gives the king a square on h7.',
+      why: 'Black gains space and asks the bishop a question: trade on f6 or retreat to h4. The pawn also gives the king a flight square.',
       purpose: 'Take the g5 square from the bishop and prepare ...b6 and ...Bb7.',
     },
     {
       san: 'Bh4',
-      why: 'White retreats the bishop. It is no longer pinning the knight, because Black’s bishop on e7 sits between f6 and the queen on d8.',
-      purpose: 'Keep the bishop active on the h4–g5–f6 diagonal and wait for a better moment to pressure d5.',
+      why: 'White retreats the bishop. It is no longer pinning the knight, because Black’s bishop stands between the knight and the queen.',
+      purpose: 'Keep the bishop active on the diagonal and wait for a better moment to pressure d5.',
     },
     {
       san: 'b6',
       why: 'Black prepares to develop the c8 bishop to b7. The pawn on b6 also supports a later ...c5.',
       purpose:
-        'Free the c8 bishop without blocking the centre. On b7 the bishop’s diagonal to e4 (b7–c6–d5–e4) is blocked by Black’s own pawn on d5, so the bishop only eyes e4 once d5 moves or is traded. Next: ...Bb7 and ...Nbd7.',
+        'Free the c8 bishop without blocking the centre. On b7 the bishop’s diagonal to e4 is blocked by Black’s own pawn on d5, so the bishop only eyes e4 once d5 moves or is traded. Next: ...Bb7 and ...Nbd7.',
     },
     { san: 'cxd5', why: 'White takes on d5 and opens the c-file.', purpose: 'Remove Black’s central pawn while it is still defended.' },
     {
       san: 'Nxd5',
-      why: 'Black recaptures with the knight, which is defended by the pawn on e6, and keeps a strong piece on d5.',
+      why: 'Black recaptures with the knight, which is defended by the e-pawn, and keeps a strong piece in the centre.',
       purpose: 'Keep the centre healthy. Next: ...Bb7, ...Nbd7 and ...c5, with the c7 pawn ready to advance and hit d4.',
     },
   ],

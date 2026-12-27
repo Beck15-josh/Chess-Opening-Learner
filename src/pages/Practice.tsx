@@ -200,14 +200,14 @@ export default function Practice({ opening, navigate }: { opening: Opening; navi
               <div className="clue-box">
                 <span className="label">Clue</span>
                 <p>{guideText}</p>
-                <span className="muted small">The piece to move and its target square are highlighted.</span>
+                <span className="muted small">The highlighted piece and square show the move.</span>
               </div>
             )}
 
             {isUserTurn && helpLevel === 3 && hintOpen && !wrong && (
               <div className="clue-box">
                 <span className="label">Small hint</span>
-                <p>The piece on {expectedMove?.from} is the one to move.</p>
+                <p>The highlighted piece is the one to move.</p>
               </div>
             )}
 

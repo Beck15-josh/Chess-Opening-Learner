@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useHashRoute } from './lib/storage';
 import { getOpening } from './data';
 import Library from './pages/Library';
@@ -9,8 +9,17 @@ function KnightLogo() {
   return <img className="logo-piece" src={`${import.meta.env.BASE_URL}pieces/wN.svg`} alt="" />;
 }
 
+const SECTIONS = [
+  { id: 'learn', label: 'Learn' },
+  { id: 'practice', label: 'Practice' },
+  { id: 'responses', label: 'Opponent Responses' },
+  { id: 'quiz', label: 'Quiz' },
+  { id: 'reference', label: 'Reference' },
+];
+
 export default function App() {
   const [rawRoute, navigate] = useHashRoute();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [route, queryString = ''] = rawRoute.split('?');
   const query = new URLSearchParams(queryString);
   const parts = route.split('/').filter(Boolean);
@@ -23,6 +32,19 @@ export default function App() {
   useEffect(() => {
     if (!window.location.hash) window.location.hash = '/';
   }, []);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [rawRoute]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   useEffect(() => {
     document.title = opening ? `${opening.name} — OpeningLab` : isExplorer ? 'Opening Explorer — OpeningLab' : 'OpeningLab — Learn Chess Openings';
@@ -48,8 +70,41 @@ export default function App() {
               Explorer
             </a>
           </nav>
+          <button
+            className="menu-btn"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {menuOpen ? 'Close' : 'Menu'}
+          </button>
           <div className="topbar-right" />
         </div>
+        {menuOpen && (
+          <nav className="mobile-menu" id="mobile-menu" aria-label="Site sections">
+            <a className={`mobile-menu-link ${isLibrary ? 'active' : ''}`} href="#/" onClick={() => setMenuOpen(false)}>
+              Library
+            </a>
+            <a className={`mobile-menu-link ${isExplorer ? 'active' : ''}`} href="#/explorer" onClick={() => setMenuOpen(false)}>
+              Explorer
+            </a>
+            {opening && (
+              <>
+                <span className="mobile-menu-head">{opening.name}</span>
+                {SECTIONS.map((s) => (
+                  <a
+                    key={s.id}
+                    className={`mobile-menu-link ${tab === s.id ? 'active' : ''}`}
+                    href={`#/opening/${opening.id}/${s.id}`}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {s.label}
+                  </a>
+                ))}
+              </>
+            )}
+          </nav>
+        )}
       </header>
 
       <main className="main">

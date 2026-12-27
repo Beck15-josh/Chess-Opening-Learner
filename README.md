@@ -9,7 +9,7 @@ A paper-style, interactive website for learning chess openings. It teaches **why
 
 ## Main
 
-**Latest version: v2.1 (27 December 2026) — calmer, less generic look**
+**Latest version: v2.2 (27 December 2026) — roomier mobile layout and simpler lesson wording**
 
 A complete, working chess opening tutor with four openings: **Italian Game** (White, vs 1...e5), **London System** (White, against any reply), **Open Game** (Black, vs 1.e4; the lesson's main line is the Ruy Lopez, Closed) and **Queen's Gambit Declined** (Black, vs 1.d4). Openings are grouped by "Playing as White" and "Playing as Black", can be filtered by the opponent's first move, and more openings can be added later from one data list.
 
@@ -24,11 +24,26 @@ What is included in the latest version:
 - **Opening reference**: main move order, typical piece placement, key ideas, important variations, what to do when the opponent deviates, common mistakes and example positions that open in the Explorer.
 - **Chess accuracy audit (v2.0)**: every main line, variation, explanation, quiz position and example was reviewed and corrected. Legal is not the same as good: wrong claims were rewritten (for example the Open Game / Ruy Lopez distinction, the London System as a flexible setup, the `...Nd4` trap in the Italian, and QGD notes about bishops, pawns and the c7 square).
 - **Design (v2.1)**: warm paper background, serif headings, plain text links and underlines, flat panels with thin borders, classic green board. Modelled on the plain, readable style of long-running chess sites and chess books: no marketing hero numbers, no rounded badge pills, no decorative cards. Quiz, lesson and practice content are unchanged.
+- **Mobile experience (v2.2)**: a smaller homepage heading and description, the hero board moved up above the buttons, compact buttons with 44 px touch targets, cleaner statistics, a compact Menu button that lists Library, Explorer and all opening sections, short tab labels ("Responses"), comfortable spacing across every tab, and a lesson screen where the board, the current move and the Back/Play/Next controls come first with the move list below.
+- **Simpler lesson wording (v2.2)**: the main-line notes now explain the purpose of each move in plain chess language (for example "Develops the piece and attacks the e5 pawn") instead of naming squares in instructions. Chess notation stays in the move list, the move badge, the quiz, the reference and the explorer.
 - **Rules and saving**: chess.js enforces all legal moves (castling, en passant, promotion). Progress is saved in the browser with localStorage. Mobile and desktop layouts are supported.
 
 ---
 
 ## Version history
+
+### v2.2 — 27 December 2026
+
+A mobile usability pass. Desktop layout, features and chess content are unchanged.
+
+- **Homepage**: smaller hero heading (about 25 px on a 390 px screen), smaller and lighter description text, tighter paragraph spacing. On phones the board now sits directly under the heading and description, before the buttons, so the full board is visible without scrolling. The buttons are more compact and keep a 44 px tap height. The statistics are a separate, plain row (openings, branches, board quizzes).
+- **Mobile layout**: consistent 16 px side padding, larger gaps between library groups, opening cards, variations and lesson cards. Tabs fit on one row at 375 px and up, with "Responses" as the short label; at 320 px the tab row scrolls sideways. Buttons have 38–44 px tap heights. No page has horizontal overflow at 320, 375, 390 or 430 px.
+- **Mobile navigation**: on phones the top bar shows the brand and a Menu button. The menu lists Library, Explorer and, inside an opening, Learn, Practice, Opponent Responses, Quiz and Reference. The tabs stay visible below the opening title.
+- **Lesson screen**: on phones the order is board → current move and explanation → navigation → progress. Back, Play and Next are in one row; Start and End are in a second row. The move list, goals and practice button follow. All four openings use the same layout.
+- **Lesson wording**: the main-line notes of all four openings were rewritten in natural chess language. Example: "Builds the pawn triangle and prepares d4 with pawn support" instead of naming squares in the instruction. The SAN badge, move list, quiz, reference and explorer still show full notation. Practice and opponent-response trainers use the same simplified notes for the main line.
+- **Tested on the deployed preview** at 320×568, 375×667, 390×844, 430×932 and 1280×900: no page has horizontal overflow. Board tap-moves work in Practice and Quiz (quiz question 1 of the Italian Game solved on the board), lesson Next/Back/End work, the mobile menu opens and navigates, and the desktop navigation and tabs are unchanged. The screenshots are in `shots/v4-*.png` (not tracked in git).
+- Preview: https://opening-lab-lyl3tr-preview.freebuff.site
+- Published: https://opening-lab-lyl3tr.freebuff.site
 
 ### v2.1 — 27 December 2026
 
@@ -87,7 +102,8 @@ Every update follows the same rules:
 ## Branches and versions
 
 - **`main`** — the current code. The live site is built from this branch.
-- **`version-2.1`** — 27 December 2026. Paper-and-serif restyle; same code as `main`.
+- **`version-2.2`** — 27 December 2026. Spacious mobile layout, mobile menu, reordered lesson screen and simpler lesson wording.
+- **`version-2.1`** — 27 December 2026. Paper-and-serif restyle.
 - **`version-2.0`** — 27 December 2026. Audited opening content, board quizzes and dark design pass.
 - **`version-1.0`** — 27 December 2026. First full release of the site.
 

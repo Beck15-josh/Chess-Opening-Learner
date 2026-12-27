@@ -49,25 +49,25 @@ export default function Learn({ opening, navigate }: { opening: Opening; navigat
 
   return (
     <div className="tab-body">
-      <div className="lesson-grid">
+      <div className="lesson-grid lesson-reflow">
         <div className="board-col">
           <div className="board-card">
             <ChessBoard fen={fen} orientation={opening.side} lastMove={lastMove} interactive={false} />
           </div>
-          <div className="board-controls">
-            <button className="btn btn-ghost" onClick={() => { setPlaying(false); setPly(0); }} disabled={ply === 0}>
+          <div className="board-controls lesson-controls">
+            <button className="btn btn-ghost btn-start" onClick={() => { setPlaying(false); setPly(0); }} disabled={ply === 0}>
               Start
             </button>
-            <button className="btn btn-ghost" onClick={() => { setPlaying(false); setPly((p) => Math.max(0, p - 1)); }} disabled={ply === 0}>
+            <button className="btn btn-ghost btn-back" onClick={() => { setPlaying(false); setPly((p) => Math.max(0, p - 1)); }} disabled={ply === 0}>
               ← Back
             </button>
-            <button className="btn btn-primary" onClick={() => setPlaying((v) => !v)} disabled={ply >= total && !playing}>
+            <button className="btn btn-primary btn-play" onClick={() => setPlaying((v) => !v)} disabled={ply >= total && !playing}>
               {playing ? 'Pause' : 'Play'}
             </button>
-            <button className="btn btn-ghost" onClick={() => { setPlaying(false); setPly((p) => Math.min(total, p + 1)); }} disabled={ply >= total}>
+            <button className="btn btn-ghost btn-next" onClick={() => { setPlaying(false); setPly((p) => Math.min(total, p + 1)); }} disabled={ply >= total}>
               Next →
             </button>
-            <button className="btn btn-ghost" onClick={() => { setPlaying(false); setPly(total); }} disabled={ply === total}>
+            <button className="btn btn-ghost btn-end" onClick={() => { setPlaying(false); setPly(total); }} disabled={ply === total}>
               End
             </button>
           </div>
@@ -108,7 +108,7 @@ export default function Learn({ opening, navigate }: { opening: Opening; navigat
                 </div>
                 {note!.purpose && (
                   <div className="explain-block purpose">
-                    <span className="label">Strategic purpose</span>
+                    <span className="label">The plan</span>
                     <p>{note!.purpose}</p>
                   </div>
                 )}
