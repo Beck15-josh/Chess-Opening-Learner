@@ -28,7 +28,7 @@ export function InlineMoves({ sans }: { sans: string[] }) {
       {sans.map((san, i) => (
         <span key={i}>
           {i % 2 === 0 && <span className="mvnum">{i / 2 + 1}.</span>}
-          <span className="mv">{san}</span>
+          <span className="mv">{san}</span>{' '}
         </span>
       ))}
     </span>

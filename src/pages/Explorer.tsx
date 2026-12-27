@@ -193,10 +193,10 @@ export default function Explorer({ navigate }: { navigate: (p: string) => void }
               Forward →
             </button>
             <button className="btn btn-ghost" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}>
-              ⇅ Flip board
+              Flip board
             </button>
             <button className="btn btn-ghost" onClick={() => loadFen(START_FEN)}>
-              ↺ Start position
+              Reset to start position
             </button>
           </div>
           <div className="explorer-status">
@@ -240,7 +240,7 @@ export default function Explorer({ navigate }: { navigate: (p: string) => void }
                         Play {b.san}
                       </button>
                       <button className={`btn btn-sm ${active ? 'btn-primary' : 'btn-ghost'}`} onClick={() => toggleCompare(b)}>
-                        {active ? '✓ Comparing' : '⇄ Compare'}
+                        {active ? 'Comparing' : 'Compare'}
                       </button>
                       {op && (
                         <button className="btn btn-ghost btn-sm" onClick={() => navigate(`/opening/${op.id}/learn`)}>

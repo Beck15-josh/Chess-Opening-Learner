@@ -40,6 +40,7 @@ export default function OpeningPage({
             <SideBadge side={opening.side} />
             <span className="pill subtle">{opening.vsLabel}</span>
             <span className="pill subtle eco">{opening.eco}</span>
+            <span className="pill subtle">{opening.mainLineLabel}</span>
           </div>
         </div>
         <p className="opening-summary">{opening.summary}</p>

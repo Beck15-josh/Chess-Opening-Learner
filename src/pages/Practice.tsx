@@ -157,7 +157,7 @@ export default function Practice({ opening, navigate }: { opening: Opening; navi
               </button>
             </div>
             <button className="btn btn-ghost btn-sm" onClick={resetRun}>
-              ↺ Restart
+              Restart run
             </button>
           </div>
           <div className="progress-line">
@@ -215,12 +215,12 @@ export default function Practice({ opening, navigate }: { opening: Opening; navi
               <div className="hint-row">
                 {helpLevel === 2 && (
                   <button className="btn btn-ghost btn-sm" onClick={() => setHintOpen(true)} disabled={hintOpen}>
-                    💡 Hint: show the idea
+                    Hint: show the idea
                   </button>
                 )}
                 {helpLevel === 3 && (
                   <button className="btn btn-ghost btn-sm" onClick={() => setHintOpen(true)} disabled={hintOpen}>
-                    💡 Hint: which piece?
+                    Hint: which piece?
                   </button>
                 )}
               </div>
@@ -272,8 +272,8 @@ export default function Practice({ opening, navigate }: { opening: Opening; navi
 
             {done && (
               <div className="done-box">
-                <div className="done-emoji">{mistakes === 0 ? '🏆' : '✓'}</div>
-                <h3>{mistakes === 0 ? 'Clean run!' : 'Practice complete'}</h3>
+                <span className="done-mark">{mistakes === 0 ? 'Clean run' : 'Complete'}</span>
+                <h3>{mistakes === 0 ? 'Clean run' : 'Practice complete'}</h3>
                 <p>
                   You played all {total} plies as {practiceSide === 'white' ? 'White' : 'Black'} with {mistakes}{' '}
                   mistake{mistakes === 1 ? '' : 's'}.

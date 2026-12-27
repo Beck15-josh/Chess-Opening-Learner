@@ -34,13 +34,15 @@ export default function Reference({ opening, navigate }: { opening: Opening; nav
           Take the quiz
         </button>
         <button className="btn btn-ghost" onClick={() => openInExplorer(mainSans)}>
-          Open main line in Explorer ↗
+          Open main line in Explorer
         </button>
       </div>
 
       <div className="ref-grid">
         <section className="card ref-card wide">
-          <h2>Main move sequence</h2>
+          <h2>
+            Main move sequence <span className="ref-line-name">{opening.mainLineLabel}</span>
+          </h2>
           <div className="ref-sequence">
             {mainSans.map((san, i) => (
               <span className="ref-move" key={i}>
@@ -164,7 +166,7 @@ export default function Reference({ opening, navigate }: { opening: Opening; nav
                   <InlineMoves sans={example.moves} />
                 </div>
                 <button className="btn btn-ghost btn-sm" onClick={() => openInExplorer(example.moves)}>
-                  Open this position in Explorer ↗
+                  Open this position in Explorer
                 </button>
               </div>
             </div>

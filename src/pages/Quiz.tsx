@@ -1,72 +1,301 @@
-import { useMemo, useState } from 'react';
-import type { Opening } from '../types';
-import { START_FEN, fenAfter, verboseHistory } from '../lib/chess';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Chess } from 'chess.js';
+import type { Opening, QuizQuestion } from '../types';
+import { START_FEN, verboseHistory } from '../lib/chess';
 import { updateOpeningProgress, useOpeningProgress } from '../lib/storage';
 import ChessBoard from '../components/ChessBoard';
+import { MoveList } from '../components/ui';
 
-const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+interface WrongState {
+  san: string;
+  from: string;
+  to: string;
+  why: string;
+}
+
+function Player({
+  opening,
+  question,
+  index,
+  total,
+  onSolved,
+  onNext,
+}: {
+  opening: Opening;
+  question: QuizQuestion;
+  index: number;
+  total: number;
+  onSolved: (clean: boolean) => void;
+  onNext: () => void;
+}) {
+  const prefix = question.moves;
+  const userSide = opening.side;
+
+  const [step, setStep] = useState(0);
+  const [played, setPlayed] = useState<string[]>([]);
+  const [phase, setPhase] = useState<'playing' | 'replying' | 'solved'>('playing');
+  const [wrong, setWrong] = useState<WrongState | null>(null);
+  const [hintOpen, setHintOpen] = useState(false);
+  const [hadMistake, setHadMistake] = useState(false);
+  const [lastResult, setLastResult] = useState<{ san: string; reply?: string; replyWhy?: string } | null>(null);
+  const solvedRef = useRef(false);
+  const timerRef = useRef<number | null>(null);
+
+  const line = question.lines[step] ?? question.lines[question.lines.length - 1];
+  const isFinalStep = step === question.lines.length - 1;
+
+  const history = useMemo(() => {
+    try {
+      return verboseHistory([...prefix, ...played]);
+    } catch {
+      return [];
+    }
+  }, [prefix, played]);
+  const fen = history.length ? history[history.length - 1].after : START_FEN;
+  const lastMove = history.length ? { from: history[history.length - 1].from, to: history[history.length - 1].to } : null;
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  // Hint highlights the piece of the main accepted move at the current step.
+  const hintMove = useMemo(() => {
+    if (!hintOpen || phase !== 'playing' || wrong) return null;
+    try {
+      const chess = new Chess(fen);
+      const mv = chess.move(line.accept[0]);
+      return { from: mv.from as string };
+    } catch {
+      return null;
+    }
+  }, [hintOpen, phase, wrong, fen, line]);
+
+  function finishQuestion() {
+    if (solvedRef.current) return;
+    solvedRef.current = true;
+    setPhase('solved');
+    onSolved(!hadMistake);
+  }
+
+  function onBoardMove(m: { from: string; to: string; promotion?: string }) {
+    if (phase !== 'playing') return;
+    let san = '';
+    try {
+      const chess = new Chess(fen);
+      san = chess.move({ from: m.from, to: m.to, promotion: m.promotion }).san;
+    } catch {
+      return;
+    }
+    setHintOpen(false);
+
+    if (!line.accept.includes(san)) {
+      const specific = (question.wrong ?? []).find((w) => (w.step ?? 0) === step && w.san === san);
+      setHadMistake(true);
+      setWrong({
+        san,
+        from: m.from,
+        to: m.to,
+        why: specific?.why ?? 'That move is legal, but it is not the best move in this position. Look again at the pawns, the centre and the safety of both kings.',
+      });
+      return;
+    }
+
+    // Correct move.
+    setWrong(null);
+    setLastResult(null);
+    const withMove = [...played, san];
+    setPlayed(withMove);
+
+    if (line.reply) {
+      setPhase('replying');
+      timerRef.current = window.setTimeout(() => {
+        setPlayed([...withMove, line.reply as string]);
+        setStep((s) => s + 1);
+        setPhase('playing');
+        setLastResult({ san, reply: line.reply, replyWhy: line.replyWhy });
+      }, 650);
+    } else {
+      setLastResult({ san });
+      finishQuestion();
+    }
+  }
+
+  const interactive = phase === 'playing';
+  const progressText =
+    question.lines.length > 1 ? `Move ${Math.min(step + 1, question.lines.length)} of ${question.lines.length}` : 'Find the best move';
+  const sideName = userSide === 'white' ? 'White' : 'Black';
+
+  return (
+    <>
+      <div className="quiz-grid">
+        <div className="board-col">
+          <div className="board-card">
+            <ChessBoard
+              fen={fen}
+              orientation={userSide}
+              interactive={interactive}
+              onMove={onBoardMove}
+              lastMove={lastMove}
+              hint={hintMove}
+              wrong={wrong ? { from: wrong.from, to: wrong.to } : null}
+            />
+          </div>
+          <div className="quiz-board-bar">
+            <span className="pill subtle">
+              {sideName} to move
+            </span>
+            <span className="muted small">Drag a piece, or tap a piece and then its target square.</span>
+          </div>
+        </div>
+
+        <div className="panel-col">
+          <div className="card quiz-card">
+            <div className="quiz-card-top">
+              <span className="badge kind-badge">{question.kind}</span>
+              <span className="muted small">{progressText}</span>
+            </div>
+            <h3>{question.prompt}</h3>
+            <p className="muted small">You play {sideName}. Move the pieces on the board to answer.</p>
+
+            {wrong && (
+              <div className="feedback wrong-feedback" role="alert">
+                <div className="feedback-head">
+                  <span className="fb-icon">×</span>
+                  <strong>
+                    {wrong.san} is not the move here
+                  </strong>
+                </div>
+                <p>{wrong.why}</p>
+                <p className="muted small">The position has not changed. Try another move.</p>
+                <button className="btn btn-primary btn-sm" onClick={() => setWrong(null)}>
+                  Try again
+                </button>
+              </div>
+            )}
+
+            {!wrong && phase === 'replying' && lastResult === null && (
+              <div className="feedback info-feedback">
+                <div className="feedback-head">
+                  <span className="fb-icon">✓</span>
+                  <strong>Correct.</strong>
+                </div>
+                <p className="muted small">Your opponent is replying…</p>
+              </div>
+            )}
+
+            {!wrong && lastResult && (
+              <div className="feedback correct-feedback">
+                <div className="feedback-head">
+                  <span className="fb-icon">✓</span>
+                  <strong>
+                    {lastResult.reply ? `Correct: ${lastResult.san}` : `Solved: ${lastResult.san}`}
+                  </strong>
+                </div>
+                {lastResult.reply && (
+                  <p>
+                    <strong>Opponent replies {lastResult.reply.split(' ')[0]}.</strong> {lastResult.replyWhy}
+                  </p>
+                )}
+                {phase === 'solved' && (
+                  <>
+                    <div className="quiz-success">
+                      <span className="label">Why it works</span>
+                      <p>{question.success}</p>
+                    </div>
+                    <button className="btn btn-primary" onClick={onNext}>
+                      {index + 1 >= total ? 'See results' : 'Next question →'}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+
+            {hintOpen && !wrong && phase !== 'solved' && (
+              <div className="clue-box">
+                <span className="label">Hint</span>
+                <p>{question.hint}</p>
+                <p className="muted small">The piece to move is highlighted on the board.</p>
+              </div>
+            )}
+
+            {!hintOpen && phase !== 'solved' && (
+              <div className="hint-row">
+                <button className="btn btn-ghost btn-sm" onClick={() => setHintOpen(true)} disabled={wrong !== null}>
+                  Show hint
+                </button>
+              </div>
+            )}
+            {hintOpen && phase !== 'solved' && (
+              <div className="hint-row">
+                <button className="btn btn-ghost btn-sm" onClick={() => setHintOpen(false)}>
+                  Hide hint
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="card notation-card">
+            <div className="card-head">
+              <span className="label">Moves</span>
+              <span className="muted small">Position starts after move {Math.ceil(prefix.length / 2)}</span>
+            </div>
+            <MoveList sans={[...prefix, ...played]} current={prefix.length + played.length - 1} />
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
 
 export default function Quiz({ opening }: { opening: Opening }) {
   const questions = opening.quiz;
   const progress = useOpeningProgress(opening.id);
   const [index, setIndex] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
 
   const q = questions[index];
-  const position = useMemo(() => {
-    if (!q.moves || q.moves.length === 0) return null;
-    const history = verboseHistory(q.moves);
-    const last = history[history.length - 1];
-    return {
-      fen: history.length ? fenAfter(q.moves) : START_FEN,
-      lastMove: last ? { from: last.from, to: last.to } : null,
-    };
-  }, [q]);
 
-  function choose(i: number) {
-    if (selected !== null) return;
-    setSelected(i);
-    if (i === q.answer) setScore((s) => s + 1);
+  function solved(clean: boolean) {
+    if (clean) setScore((s) => s + 1);
   }
 
   function next() {
     if (index + 1 >= questions.length) {
-      const finalScore = score;
       setFinished(true);
       updateOpeningProgress(opening.id, (p) => ({
-        quizBest: Math.max(p.quizBest, finalScore),
+        quizBest: Math.max(p.quizBest, score),
         quizTotal: questions.length,
       }));
     } else {
       setIndex((n) => n + 1);
-      setSelected(null);
     }
   }
 
   function restart() {
     setIndex(0);
-    setSelected(null);
     setScore(0);
     setFinished(false);
   }
 
   if (finished) {
     const pct = Math.round((score / questions.length) * 100);
+    const best = Math.max(progress.quizBest, score);
     return (
       <div className="tab-body">
         <div className="card result-card">
-          <div className="done-emoji">{pct === 100 ? '🏆' : pct >= 60 ? '👍' : '📘'}</div>
+          <span className="label">Quiz complete</span>
           <h2>
-            You scored {score} / {questions.length}
+            {score} / {questions.length} solved on the first try
           </h2>
           <p className="muted">
             {pct === 100
-              ? 'Perfect score. You know the ideas of this opening well.'
+              ? 'Every position solved without a mistake. You know the ideas of this opening well.'
               : pct >= 60
-                ? 'Good work. Review the reference page, then try again to get a higher score.'
-                : 'Go back to the lesson and the reference page, then try the quiz again. Understanding the ideas matters more than the score.'}
+                ? 'Good work. Review the question you found hardest in the Reference tab, then try again.'
+                : 'Go back to the Lesson and the Reference tab, then try again. The ideas matter more than the score.'}
           </p>
           <div className="result-bar">
             <div className="progress-track big">
@@ -74,8 +303,12 @@ export default function Quiz({ opening }: { opening: Opening }) {
             </div>
           </div>
           <div className="result-stats">
-            <span className="pill subtle">Best score: {Math.max(progress.quizBest, score)} / {questions.length}</span>
-            <span className="pill subtle">Last score: {score} / {questions.length}</span>
+            <span className="pill subtle">
+              Best: {best} / {questions.length}
+            </span>
+            <span className="pill subtle">
+              This run: {score} / {questions.length}
+            </span>
           </div>
           <div className="done-actions">
             <button className="btn btn-primary" onClick={restart}>
@@ -91,69 +324,29 @@ export default function Quiz({ opening }: { opening: Opening }) {
     <div className="tab-body">
       <div className="quiz-head">
         <div>
-          <h2>Opening quiz: {opening.name}</h2>
-          <p className="muted">Choose the best answer. Every question comes with an explanation, right or wrong.</p>
+          <h2>Board quiz: {opening.name}</h2>
+          <p className="muted">Find the move on the board. A wrong try costs nothing: read the reason and try again.</p>
         </div>
         <div className="quiz-meta">
           <span className="pill subtle">
             Question {index + 1} / {questions.length}
           </span>
-          <span className="pill subtle">Score: {score}</span>
-          {progress.quizTotal > 0 && <span className="pill subtle">Best: {progress.quizBest}/{progress.quizTotal}</span>}
+          <span className="pill subtle">First-try score: {score}</span>
+          {progress.quizTotal > 0 && (
+            <span className="pill subtle">
+              Best: {progress.quizBest}/{progress.quizTotal}
+            </span>
+          )}
         </div>
       </div>
 
-      <div className="quiz-progress">
+      <div className="quiz-progress" aria-hidden="true">
         {questions.map((qq, i) => (
           <span key={qq.id} className={`qdot ${i === index ? 'current' : i < index ? 'done' : ''}`} />
         ))}
       </div>
 
-      <div className={`quiz-grid ${position ? '' : 'no-board'}`}>
-        {position && (
-          <div className="board-col">
-            <div className="board-card">
-              <ChessBoard fen={position.fen} orientation={opening.side} lastMove={position.lastMove} interactive={false} />
-            </div>
-          </div>
-        )}
-        <div className="card quiz-card">
-          <div className="quiz-top">
-            <span className="badge kind-badge">{q.kind}</span>
-          </div>
-          <h3>{q.prompt}</h3>
-          <div className="options">
-            {q.options.map((opt, i) => {
-              let cls = '';
-              if (selected !== null) {
-                if (i === q.answer) cls = 'correct';
-                else if (i === selected) cls = 'incorrect';
-              }
-              return (
-                <button key={i} className={`option ${cls}`} onClick={() => choose(i)} disabled={selected !== null}>
-                  <span className="opt-letter">{LETTERS[i]}</span>
-                  <span className="opt-text">{opt}</span>
-                  {selected !== null && i === q.answer && <span className="opt-mark">✓</span>}
-                  {selected !== null && i === selected && i !== q.answer && <span className="opt-mark">✗</span>}
-                </button>
-              );
-            })}
-          </div>
-
-          {selected !== null && (
-            <div className={`explanation ${selected === q.answer ? 'good' : 'bad'}`}>
-              <div className="feedback-head">
-                <span className="fb-icon">{selected === q.answer ? '✓' : '✗'}</span>
-                <strong>{selected === q.answer ? 'Correct!' : 'Not quite.'}</strong>
-              </div>
-              <p>{q.explanation}</p>
-              <button className="btn btn-primary" onClick={next}>
-                {index + 1 >= questions.length ? 'See results' : 'Next question →'}
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+      <Player key={q.id} opening={opening} question={q} index={index} total={questions.length} onSolved={solved} onNext={next} />
     </div>
   );
 }

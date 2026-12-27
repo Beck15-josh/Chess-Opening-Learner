@@ -60,7 +60,7 @@ export default function App() {
         {isExplorer ? (
           <Explorer navigate={navigate} />
         ) : opening ? (
-          <OpeningPage opening={opening} tab={tab} query={query} navigate={navigate} />
+          <OpeningPage key={`${opening.id}:${tab}`} opening={opening} tab={tab} query={query} navigate={navigate} />
         ) : (
           <Library navigate={navigate} />
         )}

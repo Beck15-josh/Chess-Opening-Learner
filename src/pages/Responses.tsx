@@ -134,7 +134,7 @@ function Trainer({ opening, variation, onPick }: { opening: Opening; variation: 
             ← All branches
           </button>
           <button className="btn btn-ghost btn-sm" onClick={restart}>
-            ↺ Restart branch
+            Restart branch
           </button>
         </div>
       </div>
@@ -218,14 +218,14 @@ function Trainer({ opening, variation, onPick }: { opening: Opening; variation: 
 
           {done && (
             <div className="done-box">
-              <div className="done-emoji">{mistakes === 0 ? '🏆' : '✓'}</div>
+              <span className="done-mark">{mistakes === 0 ? 'Clean' : 'Complete'}</span>
               <h3>{mistakes === 0 ? 'Branch mastered with no mistakes' : 'Branch complete'}</h3>
               <p>
                 You answered the deviation in {variation.name} with {mistakes} mistake{mistakes === 1 ? '' : 's'}. Remember the idea: {variation.adaptation}
               </p>
               <div className="done-actions">
                 <button className="btn btn-primary" onClick={() => onPick(nextVariation.id)}>
-                  Next branch →
+                  Next branch
                 </button>
                 <button className="btn btn-ghost" onClick={restart}>
                   Try again

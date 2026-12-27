@@ -56,19 +56,19 @@ export default function Learn({ opening, navigate }: { opening: Opening; navigat
           </div>
           <div className="board-controls">
             <button className="btn btn-ghost" onClick={() => { setPlaying(false); setPly(0); }} disabled={ply === 0}>
-              ⏮ Start
+              Start
             </button>
             <button className="btn btn-ghost" onClick={() => { setPlaying(false); setPly((p) => Math.max(0, p - 1)); }} disabled={ply === 0}>
               ← Back
             </button>
             <button className="btn btn-primary" onClick={() => setPlaying((v) => !v)} disabled={ply >= total && !playing}>
-              {playing ? '⏸ Pause' : '▶ Play'}
+              {playing ? 'Pause' : 'Play'}
             </button>
             <button className="btn btn-ghost" onClick={() => { setPlaying(false); setPly((p) => Math.min(total, p + 1)); }} disabled={ply >= total}>
               Next →
             </button>
             <button className="btn btn-ghost" onClick={() => { setPlaying(false); setPly(total); }} disabled={ply === total}>
-              End ⏭
+              End
             </button>
           </div>
           <div className="progress-line">
@@ -89,7 +89,7 @@ export default function Learn({ opening, navigate }: { opening: Opening; navigat
           <div className="card explain-card">
             {ply === 0 ? (
               <>
-                <span className="eyebrow">Start position</span>
+                <span className="eyebrow">Main line · {opening.mainLineLabel}</span>
                 <h3>How this opening works</h3>
                 <p className="muted">{opening.subtitle}</p>
                 <p>Press <strong>Play</strong> or <strong>Next</strong> to step through the main line. At each move you will see the reason for the move and the plan behind it.</p>
@@ -126,7 +126,7 @@ export default function Learn({ opening, navigate }: { opening: Opening; navigat
 
           <div className="card notation-card">
             <div className="card-head">
-              <span className="label">Main line</span>
+              <span className="label">Main line · {opening.mainLineLabel}</span>
               <span className="muted small">Click any move to jump to it</span>
             </div>
             <MoveList sans={sans} current={ply - 1} onSelect={(idx) => { setPlaying(false); setPly(idx + 1); }} />
@@ -153,7 +153,7 @@ export default function Learn({ opening, navigate }: { opening: Opening; navigat
 
           <div className="cta-row">
             <button className="btn btn-primary btn-lg" onClick={() => navigate(`/opening/${opening.id}/practice`)}>
-              Practice these moves →
+              Practice these moves
             </button>
             {progress.lessonDone && <span className="pill done-pill">✓ Lesson complete</span>}
           </div>

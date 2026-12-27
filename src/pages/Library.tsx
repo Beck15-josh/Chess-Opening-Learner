@@ -208,7 +208,7 @@ export default function Library({ navigate }: { navigate: (p: string) => void })
         <div className="how-card">
           <span className="how-num">4</span>
           <h3>Explore and quiz</h3>
-          <p>Use the Explorer to try any move from any position, and test yourself with quizzes that explain every answer.</p>
+          <p>Use the Explorer to try any move from any position. Then solve board quizzes: you play the answer on the board and get the reason behind it.</p>
         </div>
       </section>
     </div>
