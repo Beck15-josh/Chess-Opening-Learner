@@ -82,6 +82,16 @@ Every update follows the same rules:
 1. A **preview** version is deployed to the preview environment.
 2. A **published** version is deployed to production.
 3. This README keeps the newest changes in the **Main** section and adds a **separate section for each version** under Version history.
+4. The newest code lives on the **`main`** branch. Every past version gets its own branch named **`version-<number>`** (see below).
+
+## Branches and versions
+
+- **`main`** — the current code. The live site is built from this branch.
+- **`version-2.1`** — 27 December 2026. Paper-and-serif restyle; same code as `main`.
+- **`version-2.0`** — 27 December 2026. Audited opening content, board quizzes and dark design pass.
+- **`version-1.0`** — 27 December 2026. First full release of the site.
+
+When a new version is made, `main` moves to it and a branch `version-<number>` is created at that release.
 
 ## Development
 
