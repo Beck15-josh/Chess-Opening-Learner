@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import type { Opening } from '../types';
 import { fenAfter, verboseHistory } from '../lib/chess';
-import { setExplorerFen } from '../lib/storage';
-import ChessBoard from '../components/ChessBoard';
+import { setExplorerFen, useBoardPrefs } from '../lib/storage';
+import ChessBoard, { type BoardArrow } from '../components/ChessBoard';
 import { InlineMoves, TypeBadge } from '../components/ui';
 
 export default function Reference({ opening, navigate }: { opening: Opening; navigate: (p: string) => void }) {
   const mainSans = useMemo(() => opening.mainLine.map((m) => m.san), [opening]);
+  const prefs = useBoardPrefs();
   const [exIndex, setExIndex] = useState(0);
   const example = opening.reference.examplePositions[exIndex] ?? opening.reference.examplePositions[0];
   const examplePos = useMemo(() => {
@@ -24,11 +25,17 @@ export default function Reference({ opening, navigate }: { opening: Opening; nav
     navigate('/explorer');
   }
 
+  const exampleArrows: BoardArrow[] =
+    prefs.arrows && examplePos?.lastMove ? [{ from: examplePos.lastMove.from, to: examplePos.lastMove.to, tone: 'good' }] : [];
+
   return (
     <div className="tab-body reference">
       <div className="ref-actions">
         <button className="btn btn-primary" onClick={() => navigate(`/opening/${opening.id}/practice`)}>
           Practice this opening
+        </button>
+        <button className="btn btn-ghost" onClick={() => navigate(`/opening/${opening.id}/review`)}>
+          Review from memory
         </button>
         <button className="btn btn-ghost" onClick={() => navigate(`/opening/${opening.id}/quiz`)}>
           Take the quiz
@@ -156,7 +163,13 @@ export default function Reference({ opening, navigate }: { opening: Opening; nav
               </div>
               <div className="example-board">
                 <div className="board-card small">
-                  <ChessBoard fen={examplePos.fen} orientation={opening.side} lastMove={examplePos.lastMove} interactive={false} />
+                  <ChessBoard
+                    fen={examplePos.fen}
+                    orientation={opening.side}
+                    lastMove={examplePos.lastMove}
+                    arrows={exampleArrows}
+                    interactive={false}
+                  />
                 </div>
               </div>
               <div className="example-info">

@@ -8,6 +8,18 @@ interface BoardMove {
   promotion?: string;
 }
 
+export type ArrowTone = 'good' | 'idea' | 'bad' | 'alt';
+export interface BoardArrow {
+  from: string;
+  to: string;
+  tone?: ArrowTone;
+}
+
+export interface BoardMark {
+  square: string;
+  tone?: 'good' | 'idea' | 'bad';
+}
+
 interface Props {
   fen: string;
   orientation?: Side;
@@ -16,11 +28,18 @@ interface Props {
   lastMove?: { from: string; to: string } | null;
   hint?: { from?: string; to?: string } | null;
   wrong?: { from?: string; to?: string } | null;
+  /** Arrows to draw on the board. Each one is a real move or a real plan. */
+  arrows?: BoardArrow[];
+  /** Subtle marks on key squares. */
+  marks?: BoardMark[];
+  /** Show subtle indicators on pieces that the opponent can win. */
+  showThreats?: boolean;
   showCoords?: boolean;
   mini?: boolean;
 }
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+const VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 
 function displayPos(sq: string, orientation: Side): { col: number; row: number } {
   const file = FILES.indexOf(sq[0]);
@@ -33,6 +52,36 @@ function pieceSrc(piece: { color: string; type: string }) {
   return `${import.meta.env.BASE_URL}pieces/${piece.color}${piece.type.toUpperCase()}.svg`;
 }
 
+function arrowGeometry(a: BoardArrow, orientation: Side) {
+  const p1 = displayPos(a.from, orientation);
+  const p2 = displayPos(a.to, orientation);
+  const x1 = p1.col + 0.5;
+  const y1 = p1.row + 0.5;
+  const x2 = p2.col + 0.5;
+  const y2 = p2.row + 0.5;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const sx = x1 + ux * 0.34;
+  const sy = y1 + uy * 0.34;
+  const tipX = x2 - ux * 0.16;
+  const tipY = y2 - uy * 0.16;
+  const baseX = tipX - ux * 0.32;
+  const baseY = tipY - uy * 0.32;
+  const px = -uy;
+  const py = ux;
+  const half = 0.19;
+  return {
+    sx,
+    sy,
+    ex: baseX,
+    ey: baseY,
+    points: `${tipX},${tipY} ${baseX + px * half},${baseY + py * half} ${baseX - px * half},${baseY - py * half}`,
+  };
+}
+
 export default function ChessBoard({
   fen,
   orientation = 'white',
@@ -41,6 +90,9 @@ export default function ChessBoard({
   lastMove = null,
   hint = null,
   wrong = null,
+  arrows = [],
+  marks = [],
+  showThreats = false,
   showCoords = true,
   mini = false,
 }: Props) {
@@ -83,6 +135,38 @@ export default function ChessBoard({
       return new Set<string>();
     }
   }, [chess, selected]);
+
+  /** Own pieces that the opponent can win: attacked by a pawn, by a cheaper piece, or left undefended. */
+  const threatened = useMemo(() => {
+    const out = new Set<string>();
+    if (!showThreats || mini) return out;
+    const enemy = turn === 'w' ? 'b' : 'w';
+    try {
+      for (const row of chess.board()) {
+        for (const cell of row) {
+          if (!cell || cell.color !== turn || cell.type === 'k') continue;
+          if (checkSquare === cell.square) continue;
+          const attackers = chess.attackers(cell.square, enemy);
+          if (attackers.length === 0) continue;
+          const attackersCheap = attackers.some((sq) => {
+            const att = chess.get(sq);
+            return att ? VALUES[att.type] < VALUES[cell.type] : false;
+          });
+          const defenders = chess.attackers(cell.square, turn);
+          if (attackersCheap || defenders.length === 0) out.add(cell.square);
+        }
+      }
+    } catch {
+      // ignore positions chess.js cannot analyse
+    }
+    return out;
+  }, [chess, turn, showThreats, mini, checkSquare]);
+
+  const markMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const m of marks) map[m.square] = m.tone ?? 'idea';
+    return map;
+  }, [marks]);
 
   const lastMoveKey = lastMove ? `${lastMove.from}${lastMove.to}` : '';
 
@@ -179,6 +263,8 @@ export default function ChessBoard({
   }
 
   const pieces = cells.filter((c) => c.piece);
+  const visibleArrows = mini ? [] : arrows.filter((a) => a.from && a.to && a.from !== a.to && FILES.includes(a.from[0]) && FILES.includes(a.to[0]));
+  const visibleMarks = mini ? [] : marks;
 
   return (
     <div className={`board-wrap ${mini ? 'board-mini' : ''}`}>
@@ -197,6 +283,7 @@ export default function ChessBoard({
           const isLast = lastMove && (lastMove.from === sq || lastMove.to === sq);
           const isHint = hint && (hint.from === sq || hint.to === sq);
           const isWrong = wrong && (wrong.from === sq || wrong.to === sq);
+          const markTone = markMap[sq];
           const cls = [
             'square',
             isLight ? 'light' : 'dark',
@@ -222,6 +309,7 @@ export default function ChessBoard({
               {showFile && <span className="coord coord-file">{sq[0]}</span>}
               {showRank && <span className="coord coord-rank">{sq[1]}</span>}
               {targets.has(sq) && !piece && <span className="move-dot" />}
+              {markTone && <span className={`square-mark mark-${markTone}`} />}
             </div>
           );
         })}
@@ -249,9 +337,24 @@ export default function ChessBoard({
               data-piece={sq}
             >
               <img src={pieceSrc(p)} alt="" draggable={false} />
+              {threatened.has(sq) && <span className="threat-mark" aria-hidden="true" />}
             </div>
           );
         })}
+
+        {visibleArrows.length > 0 && (
+          <svg className="board-arrows" viewBox="0 0 8 8" preserveAspectRatio="none" aria-hidden="true">
+            {visibleArrows.map((a, i) => {
+              const g = arrowGeometry(a, orientation);
+              return (
+                <g key={`${a.from}-${a.to}-${i}`} className={`arrow arrow-${a.tone ?? 'good'}`}>
+                  <line x1={g.sx} y1={g.sy} x2={g.ex} y2={g.ey} strokeLinecap="round" />
+                  <polygon points={g.points} />
+                </g>
+              );
+            })}
+          </svg>
+        )}
 
         {drag && drag.moved && (
           <img
@@ -275,6 +378,13 @@ export default function ChessBoard({
           </div>
         )}
       </div>
+      {visibleMarks.length > 0 && (
+        <div className="board-legend" aria-hidden="true">
+          {visibleMarks.some((m) => m.tone === 'idea') && <span><i className="legend-dot idea" /> Key square</span>}
+          {visibleMarks.some((m) => m.tone === 'good') && <span><i className="legend-dot good" /> Target square</span>}
+          {visibleMarks.some((m) => m.tone === 'bad') && <span><i className="legend-dot bad" /> Weak square</span>}
+        </div>
+      )}
     </div>
   );
 }

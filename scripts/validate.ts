@@ -143,6 +143,52 @@ function checkQuiz(o: Opening, q: QuizQuestion) {
   }
 }
 
+/**
+ * Review-from-memory positions: the main-line positions where the opening's own side
+ * is to move. The answer is the real next main-line move. This mirrors the replay in
+ * `src/lib/review.ts` without importing React or storage code.
+ */
+function checkReviewPositions(o: Opening): number {
+  const chess = new Chess();
+  const seen = new Set<string>();
+  let count = 0;
+  o.mainLine.forEach((note, ply) => {
+    const where = `${o.id} / review ply ${ply + 1}`;
+    const fen = chess.fen();
+    const sideToMove: 'white' | 'black' = ply % 2 === 0 ? 'white' : 'black';
+    if (sideToMove === o.side) {
+      const key = `${o.id}:${ply}`;
+      if (seen.has(key)) fail(where, `duplicate review position key "${key}"`);
+      seen.add(key);
+      count++;
+      try {
+        new Chess(fen);
+      } catch {
+        fail(where, `review FEN is not valid: ${fen}`);
+      }
+      try {
+        const probe = new Chess(fen);
+        const mv = probe.move(note.san);
+        if (mv.san !== note.san) fail(where, `review answer wrote "${note.san}" but legal SAN is "${mv.san}"`);
+        if (probe.turn() === (o.side === 'white' ? 'w' : 'b')) {
+          fail(where, `review answer does not change the side to move (${o.side} must move again)`);
+        }
+      } catch {
+        fail(where, `review answer "${note.san}" is illegal in ${fen}`);
+      }
+    }
+    try {
+      const mv = chess.move(note.san);
+      if (mv.san !== note.san) fail(where, `main line wrote "${note.san}" but legal SAN is "${mv.san}"`);
+    } catch {
+      // main-line checkLine already reports illegal main-line moves
+    }
+  });
+  if (count === 0) fail(`${o.id} / review`, 'no review positions generated from the main line');
+  else if (count < 3) fail(`${o.id} / review`, `only ${count} review position(s); at least 3 are needed for a useful review`);
+  return count;
+}
+
 /** QA: catch leftover editing placeholders such as "free? opens?" in the prose. */
 function checkText(where: string, text: string | undefined) {
   if (!text) return;
@@ -190,7 +236,10 @@ for (const o of selected) {
     ids.add(q.id);
   }
   const sequences = o.quiz.filter((q) => q.lines.length > 1).length;
-  console.log(`${o.id}: main ${o.mainLine.length}, variations ${o.variations.length}, quiz ${o.quiz.length} (${sequences} multi-move)`);
+  const reviewCount = checkReviewPositions(o);
+  console.log(
+    `${o.id}: main ${o.mainLine.length}, variations ${o.variations.length}, quiz ${o.quiz.length} (${sequences} multi-move), review positions ${reviewCount}`,
+  );
 }
 console.log(errors === 0 ? 'ALL LINES VALID' : `${errors} ERRORS`);
 process.exit(errors === 0 ? 0 : 1);

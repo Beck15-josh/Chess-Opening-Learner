@@ -1,5 +1,43 @@
 import { useEffect, useRef } from 'react';
 import type { BranchType, Side } from '../types';
+import { masterySlug, type MasteryLevel } from '../lib/mastery';
+import { setBoardPrefs, useBoardPrefs } from '../lib/storage';
+
+export function MasteryBadge({ level, score }: { level: MasteryLevel; score?: number }) {
+  return (
+    <span className={`mastery-badge mastery-${masterySlug(level)}`}>
+      {level}
+      {score !== undefined && <span className="mastery-score">{score}%</span>}
+    </span>
+  );
+}
+
+/** Two toggles that control the arrows and visual hints on every board. */
+export function BoardToggles() {
+  const prefs = useBoardPrefs();
+  return (
+    <div className="board-toggles" role="group" aria-label="Board display options">
+      <button
+        type="button"
+        className={`toggle ${prefs.arrows ? 'on' : ''}`}
+        aria-pressed={prefs.arrows}
+        onClick={() => setBoardPrefs({ arrows: !prefs.arrows })}
+      >
+        <span className="toggle-dot" aria-hidden="true" />
+        Arrows
+      </button>
+      <button
+        type="button"
+        className={`toggle ${prefs.hints ? 'on' : ''}`}
+        aria-pressed={prefs.hints}
+        onClick={() => setBoardPrefs({ hints: !prefs.hints })}
+      >
+        <span className="toggle-dot" aria-hidden="true" />
+        Visual hints
+      </button>
+    </div>
+  );
+}
 
 export function SideBadge({ side }: { side: Side }) {
   return (

@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import type { Opening, Variation } from '../types';
 import { START_FEN, deviationPly, sideAtPly, verboseHistory } from '../lib/chess';
-import { updateOpeningProgress, useOpeningProgress } from '../lib/storage';
-import ChessBoard from '../components/ChessBoard';
-import { InlineMoves, MoveList, TypeBadge } from '../components/ui';
+import { recordMoveAttempt, updateOpeningProgress, useBoardPrefs, useOpeningProgress } from '../lib/storage';
+import ChessBoard, { type BoardArrow } from '../components/ChessBoard';
+import { BoardToggles, InlineMoves, MoveList, TypeBadge } from '../components/ui';
 
 interface Feedback {
   kind: 'correct' | 'opponent' | 'deviation';
@@ -19,6 +19,7 @@ function Trainer({ opening, variation, onPick }: { opening: Opening; variation: 
   const dev = useMemo(() => deviationPly(opening, variation), [opening, variation]);
   const hero = opening.side;
   const progress = useOpeningProgress(opening.id);
+  const prefs = useBoardPrefs();
   const trained = progress.responsesDone.includes(variation.id);
 
   const [ply, setPly] = useState(0);
@@ -101,19 +102,40 @@ function Trainer({ opening, variation, onPick }: { opening: Opening; variation: 
       return;
     }
     if (san === expected.san) {
+      recordMoveAttempt(opening.id, true);
       setWrong(null);
       setFeedback({ kind: 'correct', title: `Correct: ${san}`, text: expected.why, purpose: expected.purpose });
       setPly((p) => p + 1);
     } else {
+      recordMoveAttempt(opening.id, false);
       setMistakes((n) => n + 1);
       setWrong({ san, from: m.from, to: m.to });
       setFeedback(null);
     }
   }
 
-  const hint = wrong && expectedMove ? { from: expectedMove.from, to: expectedMove.to } : null;
+  /** After a wrong try, play the correct response so the user can see the idea. The wrong try is already counted. */
+  function showSolution() {
+    if (!expected || !expectedMove || done) return;
+    setMistakes((n) => n + 1);
+    setWrong(null);
+    setFeedback({ kind: 'opponent', title: `Solution: ${expected.san}`, text: expected.why, purpose: expected.purpose });
+    setPly((p) => p + 1);
+  }
+
+  const hint = wrong && expectedMove && prefs.hints ? { from: expectedMove.from, to: expectedMove.to } : null;
   const waitingAtDeviation = ply === dev;
   const nextVariation = opening.variations[(opening.variations.findIndex((v) => v.id === variation.id) + 1) % opening.variations.length];
+
+  const arrows: BoardArrow[] = [];
+  if (prefs.arrows) {
+    if (wrong && expectedMove) {
+      arrows.push({ from: wrong.from, to: wrong.to, tone: 'bad' });
+      arrows.push({ from: expectedMove.from, to: expectedMove.to, tone: 'good' });
+    } else if (lastMove) {
+      arrows.push({ from: lastMove.from, to: lastMove.to, tone: 'good' });
+    }
+  }
 
   return (
     <div className="lesson-grid">
@@ -127,6 +149,8 @@ function Trainer({ opening, variation, onPick }: { opening: Opening; variation: 
             lastMove={lastMove}
             hint={hint}
             wrong={wrong}
+            arrows={arrows}
+            showThreats={prefs.hints && !done && isUserTurn && !wrong}
           />
         </div>
         <div className="practice-side">
@@ -136,6 +160,15 @@ function Trainer({ opening, variation, onPick }: { opening: Opening; variation: 
           <button className="btn btn-ghost btn-sm" onClick={restart}>
             Restart branch
           </button>
+        </div>
+        <div className="board-toolbar">
+          <BoardToggles />
+          {prefs.arrows && wrong && expectedMove && (
+            <span className="arrow-legend small muted">
+              <i className="legend-arrow bad" /> your move
+              <i className="legend-arrow good" /> best response
+            </span>
+          )}
         </div>
       </div>
 
@@ -194,10 +227,15 @@ function Trainer({ opening, variation, onPick }: { opening: Opening; variation: 
                   </p>
                 )}
               </div>
-              <p className="muted small">The correct move is highlighted on the board. Try again.</p>
-              <button className="btn btn-primary" onClick={() => setWrong(null)}>
-                Try again
-              </button>
+              <p className="muted small">The correct move is highlighted on the board. Try again, or view the solution.</p>
+              <div className="feedback-actions">
+                <button className="btn btn-primary" onClick={() => setWrong(null)}>
+                  Try again
+                </button>
+                <button className="btn btn-ghost" onClick={showSolution}>
+                  Show solution
+                </button>
+              </div>
             </div>
           )}
 

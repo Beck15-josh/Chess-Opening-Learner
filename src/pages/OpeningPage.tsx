@@ -5,12 +5,13 @@ import Practice from './Practice';
 import Responses from './Responses';
 import Quiz from './Quiz';
 import Reference from './Reference';
+import Review from './Review';
 
 const TABS = [
   { id: 'learn', label: 'Learn' },
+  { id: 'review', label: 'Review' },
   { id: 'practice', label: 'Practice' },
   { id: 'responses', label: 'Opponent Responses', short: 'Responses' },
-  { id: 'quiz', label: 'Quiz' },
   { id: 'reference', label: 'Reference' },
 ];
 
@@ -25,7 +26,8 @@ export default function OpeningPage({
   query: URLSearchParams;
   navigate: (p: string) => void;
 }) {
-  const active = TABS.some((t) => t.id === tab) ? tab : 'learn';
+  const known = TABS.some((t) => t.id === tab) || tab === 'quiz';
+  const active = known ? tab : 'learn';
   return (
     <div className="page opening-page">
       <div className="opening-head">
@@ -40,7 +42,7 @@ export default function OpeningPage({
             <SideBadge side={opening.side} />
             <span className="pill subtle">{opening.vsLabel}</span>
             <span className="pill subtle eco">{opening.eco}</span>
-            <span className="pill subtle">{opening.mainLineLabel}</span>
+            <span className="pill subtle hide-sm">{opening.mainLineLabel}</span>
           </div>
         </div>
         <p className="opening-summary">{opening.summary}</p>
@@ -67,9 +69,10 @@ export default function OpeningPage({
       </div>
 
       {active === 'learn' && <Learn opening={opening} navigate={navigate} />}
+      {active === 'review' && <Review opening={opening} navigate={navigate} />}
       {active === 'practice' && <Practice opening={opening} navigate={navigate} />}
       {active === 'responses' && <Responses opening={opening} initialVariation={query.get('v') ?? undefined} />}
-      {active === 'quiz' && <Quiz opening={opening} />}
+      {active === 'quiz' && <Quiz opening={opening} navigate={navigate} />}
       {active === 'reference' && <Reference opening={opening} navigate={navigate} />}
     </div>
   );

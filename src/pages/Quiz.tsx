@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import type { Opening, QuizQuestion } from '../types';
 import { START_FEN, verboseHistory } from '../lib/chess';
-import { updateOpeningProgress, useOpeningProgress } from '../lib/storage';
-import ChessBoard from '../components/ChessBoard';
-import { MoveList } from '../components/ui';
+import { recordMoveAttempt, recordQuizAnswer, recordQuizRun, useBoardPrefs, useOpeningProgress } from '../lib/storage';
+import ChessBoard, { type BoardArrow } from '../components/ChessBoard';
+import { BoardToggles, MoveList } from '../components/ui';
 
 interface WrongState {
   san: string;
@@ -30,15 +30,16 @@ function Player({
 }) {
   const prefix = question.moves;
   const userSide = opening.side;
+  const prefs = useBoardPrefs();
 
   const [step, setStep] = useState(0);
   const [played, setPlayed] = useState<string[]>([]);
   const [phase, setPhase] = useState<'playing' | 'replying' | 'solved'>('playing');
   const [wrong, setWrong] = useState<WrongState | null>(null);
   const [hintOpen, setHintOpen] = useState(false);
-  const [hadMistake, setHadMistake] = useState(false);
-  const [lastResult, setLastResult] = useState<{ san: string; reply?: string; replyWhy?: string } | null>(null);
+  const [lastResult, setLastResult] = useState<{ san: string; reply?: string; replyWhy?: string; solution?: boolean } | null>(null);
   const solvedRef = useRef(false);
+  const mistakeRef = useRef(false);
   const timerRef = useRef<number | null>(null);
 
   const line = question.lines[step] ?? question.lines[question.lines.length - 1];
@@ -62,7 +63,7 @@ function Player({
 
   // Hint highlights the piece of the main accepted move at the current step.
   const hintMove = useMemo(() => {
-    if (!hintOpen || phase !== 'playing' || wrong) return null;
+    if (!hintOpen || phase !== 'playing' || wrong || !prefs.hints) return null;
     try {
       const chess = new Chess(fen);
       const mv = chess.move(line.accept[0]);
@@ -70,13 +71,59 @@ function Player({
     } catch {
       return null;
     }
-  }, [hintOpen, phase, wrong, fen, line]);
+  }, [hintOpen, phase, wrong, fen, line, prefs.hints]);
+
+  // The accepted move for the current position, used for the green arrow after a wrong try.
+  const solutionMove = useMemo(() => {
+    if (!wrong) return null;
+    try {
+      const chess = new Chess(fen);
+      const mv = chess.move(line.accept[0]);
+      return { from: mv.from as string, to: mv.to as string };
+    } catch {
+      return null;
+    }
+  }, [wrong, fen, line]);
+
+  const arrows: BoardArrow[] = useMemo(() => {
+    if (!prefs.arrows) return [];
+    if (wrong) {
+      const out: BoardArrow[] = [{ from: wrong.from, to: wrong.to, tone: 'bad' }];
+      if (solutionMove) out.push({ from: solutionMove.from, to: solutionMove.to, tone: 'good' });
+      return out;
+    }
+    if (lastMove) return [{ from: lastMove.from, to: lastMove.to, tone: 'good' }];
+    return [];
+  }, [prefs.arrows, wrong, solutionMove, lastMove]);
 
   function finishQuestion() {
     if (solvedRef.current) return;
     solvedRef.current = true;
     setPhase('solved');
-    onSolved(!hadMistake);
+    onSolved(!mistakeRef.current);
+  }
+
+  function acceptMove(san: string, solution: boolean) {
+    // The user's accepted move counts as a correct move. A shown solution does not.
+    if (!solution) recordMoveAttempt(opening.id, true);
+    setWrong(null);
+    setLastResult(null);
+    setHintOpen(false);
+    const withMove = [...played, san];
+    setPlayed(withMove);
+
+    if (line.reply) {
+      setPhase('replying');
+      timerRef.current = window.setTimeout(() => {
+        setPlayed([...withMove, line.reply as string]);
+        setStep((s) => s + 1);
+        setPhase('playing');
+        setLastResult({ san, reply: line.reply, replyWhy: line.replyWhy, solution });
+      }, 650);
+    } else {
+      setLastResult({ san, solution });
+      finishQuestion();
+    }
   }
 
   function onBoardMove(m: { from: string; to: string; promotion?: string }) {
@@ -92,7 +139,8 @@ function Player({
 
     if (!line.accept.includes(san)) {
       const specific = (question.wrong ?? []).find((w) => (w.step ?? 0) === step && w.san === san);
-      setHadMistake(true);
+      recordMoveAttempt(opening.id, false);
+      mistakeRef.current = true;
       setWrong({
         san,
         from: m.from,
@@ -102,27 +150,24 @@ function Player({
       return;
     }
 
-    // Correct move.
-    setWrong(null);
-    setLastResult(null);
-    const withMove = [...played, san];
-    setPlayed(withMove);
+    acceptMove(san, false);
+  }
 
-    if (line.reply) {
-      setPhase('replying');
-      timerRef.current = window.setTimeout(() => {
-        setPlayed([...withMove, line.reply as string]);
-        setStep((s) => s + 1);
-        setPhase('playing');
-        setLastResult({ san, reply: line.reply, replyWhy: line.replyWhy });
-      }, 650);
-    } else {
-      setLastResult({ san });
-      finishQuestion();
+  /** After a wrong attempt: play the accepted move for the user. It counts as a mistake. */
+  function showSolution() {
+    if (phase !== 'playing') return;
+    try {
+      const chess = new Chess(fen);
+      const mv = chess.move(line.accept[0]);
+      recordMoveAttempt(opening.id, false);
+      mistakeRef.current = true;
+      acceptMove(mv.san, true);
+    } catch {
+      // ignore
     }
   }
 
-  const interactive = phase === 'playing';
+  const interactive = phase === 'playing' && !wrong;
   const progressText =
     question.lines.length > 1 ? `Move ${Math.min(step + 1, question.lines.length)} of ${question.lines.length}` : 'Find the best move';
   const sideName = userSide === 'white' ? 'White' : 'Black';
@@ -140,12 +185,21 @@ function Player({
               lastMove={lastMove}
               hint={hintMove}
               wrong={wrong ? { from: wrong.from, to: wrong.to } : null}
+              arrows={arrows}
+              showThreats={prefs.hints && interactive}
             />
           </div>
+          <div className="board-toolbar">
+            <BoardToggles />
+            {prefs.arrows && wrong && (
+              <span className="arrow-legend small muted">
+                <i className="legend-arrow bad" /> your move
+                <i className="legend-arrow good" /> best move
+              </span>
+            )}
+          </div>
           <div className="quiz-board-bar">
-            <span className="pill subtle">
-              {sideName} to move
-            </span>
+            <span className="pill subtle">{sideName} to move</span>
             <span className="muted small">Drag a piece, or tap a piece and then its target square.</span>
           </div>
         </div>
@@ -163,15 +217,18 @@ function Player({
               <div className="feedback wrong-feedback" role="alert">
                 <div className="feedback-head">
                   <span className="fb-icon">×</span>
-                  <strong>
-                    {wrong.san} is not the move here
-                  </strong>
+                  <strong>{wrong.san} is not the move here</strong>
                 </div>
                 <p>{wrong.why}</p>
-                <p className="muted small">The position has not changed. Try another move.</p>
-                <button className="btn btn-primary btn-sm" onClick={() => setWrong(null)}>
-                  Try again
-                </button>
+                <p className="muted small">The position has not changed. Try another move, or view the solution.</p>
+                <div className="feedback-actions">
+                  <button className="btn btn-primary btn-sm" onClick={() => setWrong(null)}>
+                    Try again
+                  </button>
+                  <button className="btn btn-ghost btn-sm" onClick={showSolution}>
+                    Show solution
+                  </button>
+                </div>
               </div>
             )}
 
@@ -186,17 +243,24 @@ function Player({
             )}
 
             {!wrong && lastResult && (
-              <div className="feedback correct-feedback">
+              <div className={`feedback ${lastResult.solution ? 'info-feedback' : 'correct-feedback'}`}>
                 <div className="feedback-head">
-                  <span className="fb-icon">✓</span>
+                  <span className="fb-icon">{lastResult.solution ? '●' : '✓'}</span>
                   <strong>
-                    {lastResult.reply ? `Correct: ${lastResult.san}` : `Solved: ${lastResult.san}`}
+                    {lastResult.solution
+                      ? `Solution: ${lastResult.san}`
+                      : lastResult.reply
+                        ? `Correct: ${lastResult.san}`
+                        : `Solved: ${lastResult.san}`}
                   </strong>
                 </div>
                 {lastResult.reply && (
                   <p>
                     <strong>Opponent replies {lastResult.reply.split(' ')[0]}.</strong> {lastResult.replyWhy}
                   </p>
+                )}
+                {!lastResult.solution && !lastResult.reply && isFinalStep && phase === 'solved' && (
+                  <p className="muted small">Solved without a wrong try.</p>
                 )}
                 {phase === 'solved' && (
                   <>
@@ -216,18 +280,22 @@ function Player({
               <div className="clue-box">
                 <span className="label">Hint</span>
                 <p>{question.hint}</p>
-                <p className="muted small">The piece to move is highlighted on the board.</p>
+                <p className="muted small">
+                  {prefs.hints
+                    ? 'The piece to move is highlighted on the board.'
+                    : 'Visual hints are off. Turn them on below the board to highlight the piece.'}
+                </p>
               </div>
             )}
 
-            {!hintOpen && phase !== 'solved' && (
+            {!hintOpen && phase === 'playing' && !wrong && (
               <div className="hint-row">
-                <button className="btn btn-ghost btn-sm" onClick={() => setHintOpen(true)} disabled={wrong !== null}>
+                <button className="btn btn-ghost btn-sm" onClick={() => setHintOpen(true)}>
                   Show hint
                 </button>
               </div>
             )}
-            {hintOpen && phase !== 'solved' && (
+            {hintOpen && phase !== 'solved' && !wrong && (
               <div className="hint-row">
                 <button className="btn btn-ghost btn-sm" onClick={() => setHintOpen(false)}>
                   Hide hint
@@ -249,7 +317,7 @@ function Player({
   );
 }
 
-export default function Quiz({ opening }: { opening: Opening }) {
+export default function Quiz({ opening, navigate }: { opening: Opening; navigate: (p: string) => void }) {
   const questions = opening.quiz;
   const progress = useOpeningProgress(opening.id);
   const [index, setIndex] = useState(0);
@@ -259,16 +327,14 @@ export default function Quiz({ opening }: { opening: Opening }) {
   const q = questions[index];
 
   function solved(clean: boolean) {
+    recordQuizAnswer(opening.id, clean);
     if (clean) setScore((s) => s + 1);
   }
 
   function next() {
     if (index + 1 >= questions.length) {
       setFinished(true);
-      updateOpeningProgress(opening.id, (p) => ({
-        quizBest: Math.max(p.quizBest, score),
-        quizTotal: questions.length,
-      }));
+      recordQuizRun(opening.id, score, questions.length);
     } else {
       setIndex((n) => n + 1);
     }
@@ -313,6 +379,12 @@ export default function Quiz({ opening }: { opening: Opening }) {
           <div className="done-actions">
             <button className="btn btn-primary" onClick={restart}>
               Try the quiz again
+            </button>
+            <button className="btn btn-ghost" onClick={() => navigate(`/opening/${opening.id}/review`)}>
+              Review from memory
+            </button>
+            <button className="btn btn-ghost" onClick={() => navigate(`/opening/${opening.id}/learn`)}>
+              Back to the lesson
             </button>
           </div>
         </div>

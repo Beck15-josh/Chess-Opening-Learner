@@ -3,9 +3,9 @@ import { Chess } from 'chess.js';
 import { openings } from '../data';
 import type { Opening, Side } from '../types';
 import { START_FEN, buildBook, verboseHistory, type BookMove } from '../lib/chess';
-import { getProgress, setExplorerFen } from '../lib/storage';
-import ChessBoard from '../components/ChessBoard';
-import { InlineMoves, MoveList } from '../components/ui';
+import { getProgress, setExplorerFen, useBoardPrefs } from '../lib/storage';
+import ChessBoard, { type BoardArrow } from '../components/ChessBoard';
+import { BoardToggles, InlineMoves, MoveList } from '../components/ui';
 
 function replay(baseFen: string, sans: string[]): string {
   try {
@@ -33,6 +33,7 @@ function bookKey(b: BookMove) {
 }
 
 export default function Explorer({ navigate }: { navigate: (p: string) => void }) {
+  const prefs = useBoardPrefs();
   const savedFen = getProgress().explorerFen;
   const initialFen = (() => {
     if (!savedFen) return START_FEN;
@@ -58,6 +59,7 @@ export default function Explorer({ navigate }: { navigate: (p: string) => void }
   const currentFen = useMemo(() => replay(baseFen, line), [baseFen, line]);
   const history = useMemo(() => historyOf(baseFen, line), [baseFen, line]);
   const lastMove = history.length ? { from: history[history.length - 1].from, to: history[history.length - 1].to } : null;
+  const arrows: BoardArrow[] = prefs.arrows && lastMove ? [{ from: lastMove.from, to: lastMove.to, tone: 'good' }] : [];
   const bookMoves = book.get(currentFen) ?? [];
 
   const lastMoveInfo = useMemo(() => {
@@ -183,7 +185,12 @@ export default function Explorer({ navigate }: { navigate: (p: string) => void }
               interactive
               onMove={onMove}
               lastMove={lastMove}
+              arrows={arrows}
+              showThreats={prefs.hints}
             />
+          </div>
+          <div className="board-toolbar">
+            <BoardToggles />
           </div>
           <div className="board-controls">
             <button className="btn btn-ghost" onClick={undo} disabled={line.length === 0}>

@@ -4,6 +4,7 @@ import { getOpening } from './data';
 import Library from './pages/Library';
 import OpeningPage from './pages/OpeningPage';
 import Explorer from './pages/Explorer';
+import Review from './pages/Review';
 
 function KnightLogo() {
   return <img className="logo-piece" src={`${import.meta.env.BASE_URL}pieces/wN.svg`} alt="" />;
@@ -11,9 +12,9 @@ function KnightLogo() {
 
 const SECTIONS = [
   { id: 'learn', label: 'Learn' },
+  { id: 'review', label: 'Review' },
   { id: 'practice', label: 'Practice' },
   { id: 'responses', label: 'Opponent Responses' },
-  { id: 'quiz', label: 'Quiz' },
   { id: 'reference', label: 'Reference' },
 ];
 
@@ -23,11 +24,12 @@ export default function App() {
   const [route, queryString = ''] = rawRoute.split('?');
   const query = new URLSearchParams(queryString);
   const parts = route.split('/').filter(Boolean);
-  // routes: / | /explorer | /opening/:id | /opening/:id/:tab
+  // routes: / | /review | /explorer | /opening/:id | /opening/:id/:tab
   const opening = parts[0] === 'opening' && parts[1] ? getOpening(parts[1]) : undefined;
   const tab = parts[2] ?? 'learn';
   const isLibrary = parts.length === 0 || (parts[0] === 'opening' && !opening);
   const isExplorer = parts[0] === 'explorer';
+  const isReview = parts[0] === 'review';
 
   useEffect(() => {
     if (!window.location.hash) window.location.hash = '/';
@@ -47,8 +49,14 @@ export default function App() {
   }, [menuOpen]);
 
   useEffect(() => {
-    document.title = opening ? `${opening.name} — OpeningLab` : isExplorer ? 'Opening Explorer — OpeningLab' : 'OpeningLab — Learn Chess Openings';
-  }, [opening, isExplorer]);
+    document.title = opening
+      ? `${opening.name} — OpeningLab`
+      : isExplorer
+        ? 'Opening Explorer — OpeningLab'
+        : isReview
+          ? 'Review from memory — OpeningLab'
+          : 'OpeningLab — Learn Chess Openings';
+  }, [opening, isExplorer, isReview]);
 
   return (
     <div className="app">
@@ -62,9 +70,12 @@ export default function App() {
               Opening<span>Lab</span>
             </span>
           </a>
-          <nav className="topnav">
+          <nav className="topnav" aria-label="Main">
             <a className={`navlink ${isLibrary ? 'active' : ''}`} href="#/">
               Library
+            </a>
+            <a className={`navlink ${isReview ? 'active' : ''}`} href="#/review">
+              Review
             </a>
             <a className={`navlink ${isExplorer ? 'active' : ''}`} href="#/explorer">
               Explorer
@@ -78,12 +89,14 @@ export default function App() {
           >
             {menuOpen ? 'Close' : 'Menu'}
           </button>
-          <div className="topbar-right" />
         </div>
         {menuOpen && (
           <nav className="mobile-menu" id="mobile-menu" aria-label="Site sections">
             <a className={`mobile-menu-link ${isLibrary ? 'active' : ''}`} href="#/" onClick={() => setMenuOpen(false)}>
               Library
+            </a>
+            <a className={`mobile-menu-link ${isReview ? 'active' : ''}`} href="#/review" onClick={() => setMenuOpen(false)}>
+              Review
             </a>
             <a className={`mobile-menu-link ${isExplorer ? 'active' : ''}`} href="#/explorer" onClick={() => setMenuOpen(false)}>
               Explorer
@@ -101,6 +114,13 @@ export default function App() {
                     {s.label}
                   </a>
                 ))}
+                <a
+                  className={`mobile-menu-link ${tab === 'quiz' ? 'active' : ''}`}
+                  href={`#/opening/${opening.id}/quiz`}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Board quiz
+                </a>
               </>
             )}
           </nav>
@@ -108,7 +128,9 @@ export default function App() {
       </header>
 
       <main className="main">
-        {isExplorer ? (
+        {isReview ? (
+          <Review navigate={navigate} autoStartAll={query.get('start') === 'all'} />
+        ) : isExplorer ? (
           <Explorer navigate={navigate} />
         ) : opening ? (
           <OpeningPage key={`${opening.id}:${tab}`} opening={opening} tab={tab} query={query} navigate={navigate} />
@@ -126,4 +148,3 @@ export default function App() {
     </div>
   );
 }
-

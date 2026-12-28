@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import type { Opening, Side } from '../types';
 import { START_FEN, sideAtPly, verboseHistory } from '../lib/chess';
-import { updateOpeningProgress, useOpeningProgress } from '../lib/storage';
-import ChessBoard from '../components/ChessBoard';
-import { MoveList } from '../components/ui';
+import { recordMoveAttempt, recordPracticeRun, useBoardPrefs, useOpeningProgress } from '../lib/storage';
+import ChessBoard, { type BoardArrow } from '../components/ChessBoard';
+import { BoardToggles, MoveList } from '../components/ui';
 
 interface Feedback {
   kind: 'correct' | 'opponent' | 'info';
@@ -25,6 +25,7 @@ export default function Practice({ opening, navigate }: { opening: Opening; navi
   const sans = useMemo(() => opening.mainLine.map((m) => m.san), [opening]);
   const total = sans.length;
   const progress = useOpeningProgress(opening.id);
+  const prefs = useBoardPrefs();
   const helpLevel = Math.min(3, 1 + progress.practiceClean);
 
   const [practiceSide, setPracticeSide] = useState<Side>(opening.side);
@@ -90,10 +91,7 @@ export default function Practice({ opening, navigate }: { opening: Opening; navi
       recordedRef.current = true;
       setDone(true);
       const clean = mistakes === 0;
-      updateOpeningProgress(opening.id, (p) => ({
-        practiceRuns: p.practiceRuns + 1,
-        practiceClean: clean ? Math.min(3, p.practiceClean + 1) : p.practiceClean,
-      }));
+      recordPracticeRun(opening.id, clean);
     }
   }, [ply, total, mistakes, opening.id]);
 
@@ -108,21 +106,54 @@ export default function Practice({ opening, navigate }: { opening: Opening; navi
       return;
     }
     if (san === expected.san) {
+      recordMoveAttempt(opening.id, true);
       setWrong(null);
       setHintOpen(false);
       setFeedback({ kind: 'correct', san, title: `Correct: ${san}`, text: expected.why, purpose: expected.purpose });
       setPly((p) => p + 1);
     } else {
+      recordMoveAttempt(opening.id, false);
       setMistakes((n) => n + 1);
       setWrong({ san, from: m.from, to: m.to });
       setFeedback(null);
     }
   }
 
+  /** Take back the last move (pair) so the user can try again from an earlier position. */
+  function undo() {
+    if (done) return;
+    let k = Math.min(ply, total) - 1;
+    while (k >= 0 && sideAtPly(k) !== practiceSide) k--;
+    setHintOpen(false);
+    setFeedback(null);
+    if (k < 0) {
+      setWrong(null);
+      return;
+    }
+    setPly(k);
+    setWrong(null);
+  }
+
+  /** Play the correct move for the user after a wrong attempt. The wrong try is already counted; the solution is not a correct move. */
+  function showSolution() {
+    if (!expected || !expectedMove || done) return;
+    setMistakes((n) => n + 1);
+    setWrong(null);
+    setHintOpen(false);
+    setFeedback({
+      kind: 'info',
+      san: expected.san,
+      title: `Solution: ${expected.san}`,
+      text: expected.why,
+      purpose: expected.purpose,
+    });
+    setPly((p) => p + 1);
+  }
+
   const wrongHint = wrong && expectedMove ? { from: expectedMove.from, to: expectedMove.to } : null;
 
   let hint = null as { from?: string; to?: string } | null;
-  if (isUserTurn && expectedMove) {
+  if (isUserTurn && expectedMove && prefs.hints) {
     if (wrong) hint = wrongHint;
     else if (helpLevel === 1) hint = { from: expectedMove.from, to: expectedMove.to };
     else if (helpLevel === 3 && hintOpen) hint = { from: expectedMove.from };
@@ -130,6 +161,24 @@ export default function Practice({ opening, navigate }: { opening: Opening; navi
 
   const showGuidedClue = isUserTurn && !wrong && helpLevel === 1 && expected;
   const guideText = expected ? expected.purpose ?? expected.why : '';
+
+  const arrows: BoardArrow[] = [];
+  if (prefs.arrows) {
+    if (wrong && expectedMove) {
+      arrows.push({ from: wrong.from, to: wrong.to, tone: 'bad' });
+      arrows.push({ from: expectedMove.from, to: expectedMove.to, tone: 'good' });
+    } else if (lastMove) {
+      arrows.push({ from: lastMove.from, to: lastMove.to, tone: 'good' });
+      if (isUserTurn && !wrong && helpLevel === 1 && expectedMove) {
+        arrows.push({ from: expectedMove.from, to: expectedMove.to, tone: 'idea' });
+      }
+    } else if (isUserTurn && !wrong && helpLevel === 1 && expectedMove) {
+      // Position 1: show the first move as a gold idea arrow, in line with the guided clue.
+      arrows.push({ from: expectedMove.from, to: expectedMove.to, tone: 'idea' });
+    }
+  }
+  const showUndo = ply > 0 || wrong !== null;
+  const undoDisabled = done || (!showUndo && feedback === null);
 
   return (
     <div className="tab-body">
@@ -144,6 +193,8 @@ export default function Practice({ opening, navigate }: { opening: Opening; navi
               lastMove={lastMove}
               hint={hint}
               wrong={wrong}
+              arrows={arrows}
+              showThreats={prefs.hints && !done && isUserTurn && !wrong}
             />
           </div>
           <div className="practice-side">
@@ -156,9 +207,21 @@ export default function Practice({ opening, navigate }: { opening: Opening; navi
                 Black
               </button>
             </div>
+            <button className="btn btn-ghost btn-sm" onClick={undo} disabled={undoDisabled}>
+              Undo
+            </button>
             <button className="btn btn-ghost btn-sm" onClick={resetRun}>
               Restart run
             </button>
+          </div>
+          <div className="board-toolbar">
+            <BoardToggles />
+            {prefs.arrows && wrong && expectedMove && (
+              <span className="arrow-legend small muted">
+                <i className="legend-arrow bad" /> your move
+                <i className="legend-arrow good" /> correct move
+              </span>
+            )}
           </div>
           <div className="progress-line">
             <div className="progress-track">
@@ -200,7 +263,11 @@ export default function Practice({ opening, navigate }: { opening: Opening; navi
               <div className="clue-box">
                 <span className="label">Clue</span>
                 <p>{guideText}</p>
-                <span className="muted small">The highlighted piece and square show the move.</span>
+                <span className="muted small">
+                  {prefs.hints || prefs.arrows
+                    ? 'The highlighted piece and square show the move. Turn arrows and visual hints on or off below the board.'
+                    : 'Arrows and visual hints are off. Turn them on below the board if you want to see the move.'}
+                </span>
               </div>
             )}
 
@@ -248,10 +315,15 @@ export default function Practice({ opening, navigate }: { opening: Opening; navi
                     </p>
                   )}
                 </div>
-                <p className="muted small">The correct move is highlighted on the board. Take another look, then try again.</p>
-                <button className="btn btn-primary" onClick={() => { setWrong(null); setHintOpen(false); }}>
-                  Try again
-                </button>
+                <p className="muted small">The correct move is highlighted on the board. Take another look, then try again, or view the solution.</p>
+                <div className="feedback-actions">
+                  <button className="btn btn-primary" onClick={() => { setWrong(null); setHintOpen(false); }}>
+                    Try again
+                  </button>
+                  <button className="btn btn-ghost" onClick={showSolution}>
+                    Show solution
+                  </button>
+                </div>
               </div>
             )}
 
@@ -287,6 +359,12 @@ export default function Practice({ opening, navigate }: { opening: Opening; navi
                   </button>
                   <button className="btn btn-ghost" onClick={() => navigate(`/opening/${opening.id}/responses`)}>
                     Train opponent responses
+                  </button>
+                  <button className="btn btn-ghost" onClick={() => navigate(`/opening/${opening.id}/review`)}>
+                    Review from memory
+                  </button>
+                  <button className="btn btn-ghost" onClick={() => navigate(`/opening/${opening.id}/quiz`)}>
+                    Board quiz
                   </button>
                 </div>
               </div>
